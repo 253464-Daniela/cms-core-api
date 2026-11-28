@@ -19,6 +19,8 @@ os.environ.setdefault("DEV_BEACON_KEY", "pk_test_beacon_key")
 os.environ.setdefault("SSG_BASE_URL", "http://127.0.0.1:9")
 os.environ.setdefault("METRICS_BASE_URL", "http://127.0.0.1:9")
 os.environ.setdefault("GITHUB_WEBHOOK_SECRET", "test-github-webhook-secret")
+os.environ.setdefault("GOOGLE_CLIENT_ID", "test-google-client-id")
+os.environ.setdefault("GOOGLE_CLIENT_SECRET", "test-google-client-secret")
 
 import pytest
 from fastapi.testclient import TestClient

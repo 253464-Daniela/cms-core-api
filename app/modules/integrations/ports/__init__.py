@@ -1,7 +1,17 @@
 from typing import Any, Protocol
 from uuid import UUID
 
-from app.db.models import Integration
+from app.db.models import Integration, Site
+
+
+class GoogleOAuthPort(Protocol):
+    def build_authorize_url(self, state: str | None = None) -> tuple[str, str]: ...
+
+    async def exchange_code(self, code: str) -> dict[str, Any]: ...
+
+    async def refresh_access_token(self, refresh_token: str) -> dict[str, Any]: ...
+
+    async def revoke_token(self, token: str) -> bool: ...
 
 
 class IntegrationRepositoryPort(Protocol):
@@ -10,6 +20,10 @@ class IntegrationRepositoryPort(Protocol):
     ) -> list[Integration]: ...
 
     async def get_by_id(self, integration_id: UUID) -> Integration | None: ...
+
+    async def get_by_provider(self, provider: str) -> Integration | None: ...
+
+    async def get_site(self, site_id: UUID) -> Site | None: ...
 
     async def create_integration(
         self, *, user_id: UUID, fields: dict[str, Any]

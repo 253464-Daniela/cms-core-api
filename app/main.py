@@ -13,6 +13,7 @@ from app.core.security import hash_password
 from app.db.models import User
 from app.db.session import AsyncSessionLocal, init_db
 from app.modules import (
+    analytics,
     api_keys,
     auth,
     documents,
@@ -88,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(integrations.router, prefix="/api/v1")
     application.include_router(publishing.router, prefix="/api/v1")
     application.include_router(publishing.webhook_router, prefix="/api/v1")
+    application.include_router(analytics.router, prefix="/api/v1")
     application.include_router(system.router, prefix="/api/v1")
     return application
 

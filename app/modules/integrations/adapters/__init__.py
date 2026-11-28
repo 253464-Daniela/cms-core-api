@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.db.models import Integration
+from app.db.models import Integration, Site
 
 
 class SqlAlchemyIntegrationRepository:
@@ -25,6 +25,18 @@ class SqlAlchemyIntegrationRepository:
 
     async def get_by_id(self, integration_id: UUID) -> Integration | None:
         return await self._db.get(Integration, integration_id)
+
+    async def get_by_provider(self, provider: str) -> Integration | None:
+        result = await self._db.execute(
+            select(Integration)
+            .where(Integration.provider == provider)
+            .order_by(Integration.updated_at.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_site(self, site_id: UUID) -> Site | None:
+        return await self._db.get(Site, site_id)
 
     async def create_integration(
         self, *, user_id: UUID, fields: dict[str, Any]

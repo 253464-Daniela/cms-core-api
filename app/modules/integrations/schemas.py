@@ -27,6 +27,22 @@ class IntegrationUpdate(BaseModel):
     metadata: dict[str, Any] | None = None
 
 
+class GoogleAuthorizeResponse(BaseModel):
+    authorization_url: str
+    state: str
+
+
+class GoogleCallbackRequest(BaseModel):
+    code: str
+    state: str | None = None
+
+
+class GoogleSiteBindingRequest(BaseModel):
+    ga4_measurement_id: str | None = None
+    ga4_property_id: str | None = None
+    gsc_site_url: str | None = None
+
+
 class IntegrationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
