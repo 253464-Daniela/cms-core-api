@@ -1,3 +1,4 @@
+import asyncio
 import base64
 
 import httpx
@@ -48,7 +49,17 @@ class GitHubPagesAdapter:
         if full_name and "/" in full_name:
             owner, repo = full_name.split("/", 1)
             return owner.strip(), repo.strip()
-        owner = self._settings.github_owner or "cms-sites"
+
+        # Prioridad: 1. metadata de integración guardada por el usuario en la UI
+        #            2. variable de entorno GITHUB_OWNER
+        #            3. fallback "cms-sites"
+        owner = ""
+        if context.integration is not None and isinstance(context.integration.integration_metadata, dict):
+            owner = str(context.integration.integration_metadata.get("owner", "")).strip()
+
+        if not owner:
+            owner = self._settings.github_owner or "cms-sites"
+
         repo = context.site.slug
         return owner, repo
 
@@ -85,6 +96,11 @@ class GitHubPagesAdapter:
             if context.site.site_type == "blog"
             else self._settings.github_template_landing
         )
+        if template_repo == "astro-blog":
+            template_repo = self._settings.github_template_blog
+        elif template_repo == "astro-landing":
+            template_repo = self._settings.github_template_landing
+
         if template_repo:
             tmpl_owner, tmpl_name = (
                 template_repo.split("/", 1)
@@ -101,6 +117,7 @@ class GitHubPagesAdapter:
                 },
             )
             if gen.status_code in (200, 201):
+                await asyncio.sleep(2.0)
                 return
 
         created = await client.post(
