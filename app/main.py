@@ -12,7 +12,17 @@ from app.core.config import Settings, get_settings
 from app.core.security import hash_password
 from app.db.models import User
 from app.db.session import AsyncSessionLocal, init_db
-from app.modules import api_keys, auth, documents, sites, system, templates, users
+from app.modules import (
+    api_keys,
+    auth,
+    documents,
+    integrations,
+    publishing,
+    sites,
+    system,
+    templates,
+    users,
+)
 
 
 async def seed_admin(db: AsyncSession) -> None:
@@ -75,6 +85,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(templates.router, prefix="/api/v1")
     application.include_router(documents.router, prefix="/api/v1")
     application.include_router(api_keys.router, prefix="/api/v1")
+    application.include_router(integrations.router, prefix="/api/v1")
+    application.include_router(publishing.router, prefix="/api/v1")
+    application.include_router(publishing.webhook_router, prefix="/api/v1")
     application.include_router(system.router, prefix="/api/v1")
     return application
 

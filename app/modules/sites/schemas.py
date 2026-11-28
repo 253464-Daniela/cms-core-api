@@ -6,7 +6,9 @@ from pydantic import BaseModel, ConfigDict
 
 SiteType = Literal["landing", "blog"]
 Engine = Literal["astro", "hugo", "quarto"]
-DeployProvider = Literal["github_pages", "webhook", "cloudflare", "netlify"]
+DeployProvider = Literal[
+    "github_pages", "webhook", "external_webhook", "cloudflare", "netlify"
+]
 SiteStatus = Literal["draft", "building", "live", "error"]
 JsonValue = dict[str, Any] | list[Any] | None
 

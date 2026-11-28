@@ -18,6 +18,7 @@ os.environ.setdefault("SEED_ADMIN_FULL_NAME", "Test Admin")
 os.environ.setdefault("DEV_BEACON_KEY", "pk_test_beacon_key")
 os.environ.setdefault("SSG_BASE_URL", "http://127.0.0.1:9")
 os.environ.setdefault("METRICS_BASE_URL", "http://127.0.0.1:9")
+os.environ.setdefault("GITHUB_WEBHOOK_SECRET", "test-github-webhook-secret")
 
 import pytest
 from fastapi.testclient import TestClient
