@@ -5,13 +5,26 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def normalize_async_database_url(raw_url: str) -> str:
+    from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
+
     url = raw_url.strip()
     if url.startswith("postgres://"):
         url = "postgresql+asyncpg://" + url[len("postgres://") :]
     elif url.startswith("postgresql://") and "+asyncpg" not in url.split("://", 1)[0]:
         url = "postgresql+asyncpg://" + url[len("postgresql://") :]
-    if url.startswith("postgresql+asyncpg://") and "sslmode=" in url and "ssl=" not in url:
-        url = url.replace("sslmode=", "ssl=")
+
+    if url.startswith("postgresql+asyncpg://"):
+        parts = urlsplit(url)
+        query = parse_qs(parts.query, keep_blank_values=True)
+        # asyncpg usa 'ssl' en vez de 'sslmode' y no soporta 'channel_binding'
+        if "sslmode" in query:
+            ssl_val = query.pop("sslmode")[0]
+            if "ssl" not in query:
+                query["ssl"] = [ssl_val]
+        query.pop("channel_binding", None)
+        new_query = urlencode(query, doseq=True)
+        url = urlunsplit((parts.scheme, parts.netloc, parts.path, new_query, parts.fragment))
+
     return url
 
 
