@@ -10,20 +10,89 @@ from app.db.models import Document, DocumentRevision, Site, User
 from app.modules.documents.mapper import map_document_to_ssg_snapshot
 from app.modules.documents.ports import DocumentRepositoryPort
 from app.modules.documents.schemas import DocumentCreate, DocumentUpdate
+from app.modules.publishing.ports import SsgClientPort
 
 
 class DocumentService:
-    """Application service for document CRUD, revisions, and SSG contract snapshots."""
+    """Application service for document CRUD, revisions, snapshots, and SSG preview."""
 
-    def __init__(self, repo: DocumentRepositoryPort, settings: Settings) -> None:
+    def __init__(
+        self,
+        repo: DocumentRepositoryPort,
+        settings: Settings,
+        ssg_client: SsgClientPort | None = None,
+    ) -> None:
         self._repo = repo
         self._settings = settings
+        self._ssg_client = ssg_client
 
     async def _require_site(self, site_id: UUID) -> Site:
         site = await self._repo.get_site(site_id)
         if site is None:
             raise HTTPException(status_code=404, detail="Site not found")
         return site
+
+    def _require_ssg_client(self) -> SsgClientPort:
+        if self._ssg_client is None:
+            raise HTTPException(
+                status_code=503, detail="SSG preview client is not configured"
+            )
+        return self._ssg_client
+
+    def _build_snapshot_payload(self, document: Document, site: Site) -> dict[str, Any]:
+        beacon_key = ""
+        if site.metrics_beacon_key_enc:
+            try:
+                beacon_key = decrypt_secret(site.metrics_beacon_key_enc)
+            except ValueError:
+                beacon_key = ""
+        beacon_url = f"{self._settings.metrics_base_url.rstrip('/')}/v1/beacon.js"
+        snapshot = map_document_to_ssg_snapshot(
+            document, site, beacon_url=beacon_url, beacon_key=beacon_key
+        )
+        if document.ssg_page_id:
+            snapshot["page_id"] = document.ssg_page_id
+        return snapshot
+
+    async def _compile_and_persist_preview(
+        self,
+        document: Document,
+        site: Site,
+        actor_id: UUID | None,
+        audit_action: str,
+    ) -> tuple[bytes, str, str]:
+        client = self._require_ssg_client()
+        snapshot = self._build_snapshot_payload(document, site)
+        created = await client.create_page(snapshot)
+
+        page_id = str(created.get("page_id") or "")
+        if not page_id:
+            raise HTTPException(
+                status_code=502,
+                detail="static-sites-generator response missing page_id",
+            )
+        sha256_hash = str(created.get("checksum_sha256") or "")
+
+        document.ssg_page_id = page_id
+        if sha256_hash:
+            document.last_artifact_sha256 = sha256_hash
+
+        await self._repo.record_audit(
+            actor_id,
+            audit_action,
+            "document",
+            str(document.id),
+            {"ssg_page_id": page_id, "sha256_hash": sha256_hash},
+        )
+        await self._repo.commit()
+
+        html_bytes = await client.get_page_content(page_id)
+        if html_bytes is None:
+            raise HTTPException(
+                status_code=502,
+                detail="Compiled preview artifact missing from static-sites-generator",
+            )
+        return html_bytes, page_id, sha256_hash
 
     async def list_documents(self, site_id: UUID) -> list[Document]:
         await self._require_site(site_id)
@@ -111,14 +180,35 @@ class DocumentService:
     async def build_ssg_snapshot(self, document_id: UUID) -> dict[str, Any]:
         document = await self.get_document(document_id)
         site = await self._require_site(document.site_id)
+        return self._build_snapshot_payload(document, site)
 
-        beacon_key = ""
-        if site.metrics_beacon_key_enc:
-            try:
-                beacon_key = decrypt_secret(site.metrics_beacon_key_enc)
-            except ValueError:
-                beacon_key = ""
-        beacon_url = f"{self._settings.metrics_base_url.rstrip('/')}/v1/beacon.js"
-        return map_document_to_ssg_snapshot(
-            document, site, beacon_url=beacon_url, beacon_key=beacon_key
+    async def generate_preview(
+        self, document_id: UUID, actor: User
+    ) -> tuple[bytes, str, str]:
+        document = await self.get_document(document_id)
+        site = await self._require_site(document.site_id)
+        return await self._compile_and_persist_preview(
+            document, site, actor.id, "DOCUMENT_PREVIEW"
         )
+
+    async def get_preview(
+        self, document_id: UUID, actor: User
+    ) -> tuple[bytes, str, str, bool]:
+        document = await self.get_document(document_id)
+        site = await self._require_site(document.site_id)
+        client = self._require_ssg_client()
+
+        if document.ssg_page_id:
+            html_bytes = await client.get_page_content(document.ssg_page_id)
+            if html_bytes is not None:
+                return (
+                    html_bytes,
+                    document.ssg_page_id,
+                    document.last_artifact_sha256 or "",
+                    False,
+                )
+
+        html_bytes, page_id, sha256_hash = await self._compile_and_persist_preview(
+            document, site, actor.id, "DOCUMENT_PREVIEW_AUTO_REGEN"
+        )
+        return html_bytes, page_id, sha256_hash, True
