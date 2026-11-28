@@ -113,7 +113,7 @@ class GitHubPagesAdapter:
                     "owner": owner,
                     "name": repo,
                     "private": False,
-                    "description": f"Static site {context.site.name} managed by Fork CMS",
+                    "description": f"Static site {context.site.name} managed by InkStack CMS",
                 },
             )
             if gen.status_code in (200, 201):
@@ -126,7 +126,7 @@ class GitHubPagesAdapter:
                 "name": repo,
                 "private": False,
                 "auto_init": True,
-                "description": f"Static site {context.site.name} managed by Fork CMS",
+                "description": f"Static site {context.site.name} managed by InkStack CMS",
             },
         )
         if created.status_code not in (200, 201):
