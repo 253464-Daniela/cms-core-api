@@ -1,11 +1,13 @@
 from typing import Any, Protocol
 from uuid import UUID
 
-from app.db.models import User
+from app.db.models import AuditLog, User
 
 
 class UserRepositoryPort(Protocol):
     async def list_users(self) -> list[User]: ...
+
+    async def list_audit_logs(self, limit: int = 100) -> list[AuditLog]: ...
 
     async def get_by_id(self, user_id: UUID) -> User | None: ...
 

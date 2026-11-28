@@ -1,3 +1,3 @@
-from app.modules.users.router import router
+from app.modules.users.router import audit_router, router
 
-__all__ = ["router"]
+__all__ = ["router", "audit_router"]

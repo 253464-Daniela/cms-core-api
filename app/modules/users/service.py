@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
 from app.core.security import hash_password
-from app.db.models import User
+from app.db.models import AuditLog, User
 from app.modules.users.ports import UserRepositoryPort
 from app.modules.users.schemas import RoleUpdate, UserCreate
 
@@ -17,6 +17,10 @@ class UserService:
 
     async def list_users(self) -> list[User]:
         return await self._repo.list_users()
+
+    async def list_audit_logs(self, limit: int = 100) -> list[AuditLog]:
+        bounded_limit = max(1, min(limit, 200))
+        return await self._repo.list_audit_logs(limit=bounded_limit)
 
     async def create_user(self, payload: UserCreate, actor: User) -> User:
         if await self._repo.get_by_email(payload.email) is not None:

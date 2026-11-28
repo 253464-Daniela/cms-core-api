@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.db.models import User
+from app.db.models import AuditLog, User
 
 
 class SqlAlchemyUserRepository:
@@ -16,6 +16,12 @@ class SqlAlchemyUserRepository:
 
     async def list_users(self) -> list[User]:
         result = await self._db.execute(select(User).order_by(User.created_at))
+        return list(result.scalars().all())
+
+    async def list_audit_logs(self, limit: int = 100) -> list[AuditLog]:
+        result = await self._db.execute(
+            select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit)
+        )
         return list(result.scalars().all())
 
     async def get_by_id(self, user_id: UUID) -> User | None:

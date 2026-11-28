@@ -376,3 +376,38 @@ def test_should_expose_schema_tables_including_document_revisions_and_migrations
     versions_dir = Path(__file__).resolve().parents[1] / "alembic" / "versions"
     assert (versions_dir / "0001_initial_schema.py").is_file()
     assert (versions_dir / "0002_document_revisions.py").is_file()
+
+
+def test_should_support_phase5_frontend_contract_additions(
+    client, admin_headers, viewer_headers
+):
+    site = _create_site(client, admin_headers)
+    doc_resp = client.post(
+        f"/api/v1/sites/{site['id']}/documents",
+        headers=admin_headers,
+        json={
+            "title": "PUT contract doc",
+            "slug": f"put-doc-{uuid4().hex[:8]}",
+            "blocks_json": [{"id": "b1", "type": "paragraph", "content": "Inicial"}],
+        },
+    )
+    assert doc_resp.status_code == 201, doc_resp.text
+    doc = doc_resp.json()
+
+    put_resp = client.put(
+        f"/api/v1/documents/{doc['id']}",
+        headers=admin_headers,
+        json={"title": "Updated via PUT", "seo_title": "SEO Title", "seo_desc": "SEO Desc"},
+    )
+    assert put_resp.status_code == 200, put_resp.text
+    assert put_resp.json()["title"] == "Updated via PUT"
+
+    warmup_post = client.post("/api/v1/system/warmup")
+    assert warmup_post.status_code == 200
+    assert "services" in warmup_post.json()
+
+    assert client.get("/api/v1/audit-logs", headers=viewer_headers).status_code == 403
+    audit_resp = client.get("/api/v1/audit-logs?limit=20", headers=admin_headers)
+    assert audit_resp.status_code == 200, audit_resp.text
+    logs = audit_resp.json()
+    assert any(item["action"] == "SITE_CREATE" and item["resource_id"] == site["id"] for item in logs)

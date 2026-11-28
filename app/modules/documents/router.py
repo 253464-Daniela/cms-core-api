@@ -67,6 +67,7 @@ async def get_document(
 
 
 @router.patch("/documents/{document_id}", response_model=DocumentResponse)
+@router.put("/documents/{document_id}", response_model=DocumentResponse)
 async def update_document(
     document_id: UUID,
     payload: DocumentUpdate,

@@ -14,7 +14,7 @@ def _get_warmup_service(
     return SystemWarmupService(HttpxDownstreamProbeAdapter(), settings)
 
 
-@router.get("/system/warmup", response_model=WarmupResponse)
+@router.api_route("/system/warmup", methods=["GET", "POST"], response_model=WarmupResponse)
 async def warmup(
     service: SystemWarmupService = Depends(_get_warmup_service),
 ) -> WarmupResponse:
