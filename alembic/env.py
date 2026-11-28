@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.core.config import get_settings
+from app.core.config import get_settings, normalize_async_database_url
 from app.db.models import Base
 
 config = context.config
@@ -22,7 +22,9 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 database_url = os.getenv("DATABASE_URL")
-if not database_url:
+if database_url:
+    database_url = normalize_async_database_url(database_url)
+else:
     try:
         database_url = get_settings().database_url
     except Exception:

@@ -1,17 +1,37 @@
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def normalize_async_database_url(raw_url: str) -> str:
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://") and "+asyncpg" not in url.split("://", 1)[0]:
+        url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+    if url.startswith("postgresql+asyncpg://") and "sslmode=" in url and "ssl=" not in url:
+        url = url.replace("sslmode=", "ssl=")
+    return url
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+    )
 
     app_env: str = "local"
     port: int = 8080
     database_url: str = "sqlite+aiosqlite:///./data/cms_core.db"
-    jwt_secret: str
+    jwt_secret: str = Field(
+        validation_alias=AliasChoices("JWT_SECRET", "APP_SECRET_KEY"),
+    )
     jwt_algorithm: str = "HS256"
-    encryption_key: str
+    encryption_key: str = Field(
+        validation_alias=AliasChoices("ENCRYPTION_KEY", "ENCRYPTION_MASTER_KEY"),
+    )
     internal_service_key: str
     cors_origins: str = "http://localhost:5173"
     ssg_base_url: str = "http://static-sites-generator:8001"
@@ -33,6 +53,11 @@ class Settings(BaseSettings):
     seed_admin_password: str | None = None
     seed_admin_full_name: str = "CMS Admin"
     dev_beacon_key: str = ""
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_db_url(cls, value: str) -> str:
+        return normalize_async_database_url(str(value))
 
     @property
     def cors_origins_list(self) -> list[str]:
