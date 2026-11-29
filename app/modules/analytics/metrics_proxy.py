@@ -114,6 +114,23 @@ class HttpxMetricsClient:
                     detail="metrics-navigation unavailable while fetching document metrics",
                 ) from exc
 
+        if response.status_code == 404:
+            return {
+                "document_id": document_id,
+                "site_slug": site_slug,
+                "source": "beacon",
+                "status": "not_configured",
+                "provenance": {
+                    "source": "beacon",
+                    "channel": "BEACON",
+                    "site_slug": site_slug,
+                },
+                "views_total": 0,
+                "unique_visitors": 0,
+                "sessions_total": 0,
+                "avg_dwell_time_sec": 0,
+                "bounce_rate_bp": 0,
+            }
         if response.status_code >= 400:
             raise HTTPException(
                 status_code=502,
