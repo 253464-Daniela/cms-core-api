@@ -94,7 +94,7 @@ async def reconcile_building_sites(db: AsyncSession, sites: list[Site]) -> None:
                 dep.status = new_status
                 dep.finished_at = now
                 if run_id is not None and not dep.github_run_id:
-                    dep.github_run_id = int(run_id)
+                    dep.github_run_id = str(run_id)
             changed = True
 
     if changed:
