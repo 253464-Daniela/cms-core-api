@@ -12,7 +12,12 @@ _url = make_url(settings.database_url)
 if _url.get_backend_name() == "sqlite" and _url.database and _url.database != ":memory:":
     Path(_url.database).parent.mkdir(parents=True, exist_ok=True)
 
-engine = create_async_engine(settings.database_url, echo=False)
+_engine_kwargs: dict[str, object] = {"echo": False}
+if _url.get_backend_name() == "postgresql":
+    _engine_kwargs["pool_pre_ping"] = True
+    _engine_kwargs["connect_args"] = {"statement_cache_size": 0}
+
+engine = create_async_engine(settings.database_url, **_engine_kwargs)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
