@@ -168,6 +168,13 @@ class GitHubPagesAdapter:
         ga4_id = (context.site.ga4_measurement_id or "").strip()
         if ga4_id:
             variables["PUBLIC_GA4_ID"] = ga4_id
+        if context.site.metrics_beacon_key_enc:
+            try:
+                beacon_key = decrypt_secret(context.site.metrics_beacon_key_enc).strip()
+                if beacon_key:
+                    variables["PUBLIC_BEACON_KEY"] = beacon_key
+            except ValueError:
+                pass
 
         for name, value in variables.items():
             try:

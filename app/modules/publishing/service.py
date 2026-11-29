@@ -7,8 +7,9 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.core.config import Settings
-from app.core.crypto import decrypt_secret, hmac_sha256
+from app.core.crypto import decrypt_secret, encrypt_secret, hmac_sha256
 from app.db.models import Deployment, Document, Site, User
+from app.modules.analytics.metrics_proxy import HttpxMetricsClient
 from app.modules.documents.mapper import map_document_to_ssg_snapshot
 from app.modules.publishing.ports import (
     DeployAdapter,
@@ -86,6 +87,16 @@ class PublishingService:
                 beacon_key = decrypt_secret(site.metrics_beacon_key_enc)
             except ValueError:
                 beacon_key = ""
+        if not beacon_key:
+            metrics_slug = site.metrics_site_slug or site.slug
+            provisioned_key = await HttpxMetricsClient(self._settings).ensure_site_beacon(
+                metrics_slug, site.name
+            )
+            if provisioned_key:
+                beacon_key = provisioned_key
+                site.metrics_beacon_key_enc = encrypt_secret(provisioned_key)
+                if not site.metrics_site_slug:
+                    site.metrics_site_slug = metrics_slug
         beacon_url = f"{self._settings.metrics_base_url.rstrip('/')}/v1/beacon.js"
         snapshot = map_document_to_ssg_snapshot(
             document,

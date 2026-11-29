@@ -139,3 +139,53 @@ class HttpxMetricsClient:
         payload = response.json()
         payload.setdefault("source", "beacon")
         return payload
+
+    async def ensure_site_beacon(
+        self,
+        site_slug: str,
+        site_name: str,
+    ) -> str | None:
+        """Best-effort: register site + ABIERTO_CON_CUOTA beacon channel in metrics-navigation."""
+        if not self._base_url or not self._internal_key:
+            return None
+        create_site_q = (
+            "mutation($input: CrearSitioInput!) { crearSitio(input: $input) { slug } }"
+        )
+        create_channel_q = (
+            "mutation($input: CrearCanalInput!) { crearCanal(input: $input) { clavePublica } }"
+        )
+        async with self._client() as client:
+            try:
+                await client.post(
+                    "/v1/query",
+                    headers=self._headers(),
+                    json={
+                        "query": create_site_q,
+                        "variables": {
+                            "input": {"slug": site_slug, "nombre": site_name or site_slug}
+                        },
+                    },
+                )
+                ch_resp = await client.post(
+                    "/v1/query",
+                    headers=self._headers(),
+                    json={
+                        "query": create_channel_q,
+                        "variables": {
+                            "input": {
+                                "sitioSlug": site_slug,
+                                "tipo": "BEACON",
+                                "modoOrigen": "ABIERTO_CON_CUOTA",
+                            }
+                        },
+                    },
+                )
+            except httpx.HTTPError:
+                return None
+
+        if ch_resp.status_code >= 400:
+            return None
+        data = ch_resp.json().get("data") or {}
+        canal_creado = data.get("crearCanal") or {}
+        key = canal_creado.get("clavePublica")
+        return str(key) if key else None
