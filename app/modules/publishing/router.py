@@ -5,13 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.security import get_current_user, require_roles
-from app.db.models import Deployment, User
+from app.db.models import Deployment, Site, User
 from app.db.session import get_db
 from app.modules.publishing.adapters import SqlAlchemyPublishingRepository
 from app.modules.publishing.github_adapter import GitHubPagesAdapter
 from app.modules.publishing.ports import DeployAdapter
 from app.modules.publishing.schemas import DeploymentResponse, PublishRequest
 from app.modules.publishing.service import PublishingService
+from app.modules.publishing.status_sync import reconcile_building_sites
 from app.modules.publishing.webhook_adapter import WebhookExternalAdapter
 
 router = APIRouter(tags=["publishing"])
@@ -58,6 +59,10 @@ async def publish_document(
 async def list_site_deployments(
     site_id: UUID,
     service: PublishingService = Depends(get_publishing_service),
+    db: AsyncSession = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[Deployment]:
+    site = await db.get(Site, site_id)
+    if site is not None:
+        await reconcile_building_sites(db, [site])
     return await service.list_deployments(site_id)
