@@ -121,7 +121,7 @@ class Document(Base):
     slug: Mapped[str] = mapped_column(String(255), nullable=False)
     title: Mapped[str | None] = mapped_column(String(512), nullable=True)
     excerpt: Mapped[str | None] = mapped_column(String(1024), nullable=True)
-    cover_image: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    cover_image: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
     category: Mapped[str | None] = mapped_column(String(128), nullable=True)
     tags: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
