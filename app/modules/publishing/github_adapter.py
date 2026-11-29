@@ -151,6 +151,38 @@ class GitHubPagesAdapter:
                 detail=f"GitHub Pages activation failed ({enable.status_code})",
             )
 
+    async def _sync_actions_variables(
+        self,
+        client: httpx.AsyncClient,
+        owner: str,
+        repo: str,
+        context: DeployContext,
+    ) -> None:
+        """Best-effort sync of PUBLIC_* GitHub Actions repository variables for Astro build."""
+        variables: dict[str, str] = {
+            "PUBLIC_SITE_SLUG": context.site.metrics_site_slug or context.site.slug,
+        }
+        metrics_url = (self._settings.metrics_base_url or "").strip().rstrip("/")
+        if metrics_url:
+            variables["PUBLIC_METRICS_URL"] = metrics_url
+        ga4_id = (context.site.ga4_measurement_id or "").strip()
+        if ga4_id:
+            variables["PUBLIC_GA4_ID"] = ga4_id
+
+        for name, value in variables.items():
+            try:
+                patch_resp = await client.patch(
+                    f"/repos/{owner}/{repo}/actions/variables/{name}",
+                    json={"name": name, "value": value},
+                )
+                if patch_resp.status_code == 404:
+                    await client.post(
+                        f"/repos/{owner}/{repo}/actions/variables",
+                        json={"name": name, "value": value},
+                    )
+            except httpx.HTTPError:
+                continue
+
     async def deploy(self, context: DeployContext) -> DeployResult:
         token = self._resolve_token(context)
         owner, repo = self._resolve_repo_parts(context)
@@ -171,6 +203,7 @@ class GitHubPagesAdapter:
             try:
                 await self._ensure_repository(client, owner, repo, context)
                 await self._ensure_pages_enabled(client, owner, repo, branch)
+                await self._sync_actions_variables(client, owner, repo, context)
 
                 existing_sha: str | None = None
                 existing = await client.get(
