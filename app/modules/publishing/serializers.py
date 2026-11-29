@@ -35,6 +35,7 @@ def serialize_landing_content_json(
         "canonicalUrl": metadata.get("canonical_url") or site.live_url or "",
         "slug": document.slug,
         "author": document.author_name or "",
+        "coverImage": document.cover_image or "",
         "analytics": metadata.get("analytics") or {},
         "blocks": _blocks_list(document),
     }
@@ -102,23 +103,25 @@ def serialize_blog_post_markdown(document: Document) -> str:
         if document.published_at
         else datetime.now(timezone.utc).date().isoformat()
     )
-    frontmatter = "\n".join(
-        [
-            "---",
-            f'title: "{_escape_yaml_string(document.title or document.slug)}"',
-            f'slug: "{_escape_yaml_string(document.slug)}"',
-            f'date: "{published_date}"',
-            f'author: "{_escape_yaml_string(document.author_name or "Equipo CMS")}"',
-            f'category: "{_escape_yaml_string(document.category or "General")}"',
-            f"tags: [{tags_yaml}]",
-            f'seoTitle: "{_escape_yaml_string(document.seo_title or document.title or document.slug)}"',
-            f'seoDesc: "{_escape_yaml_string(document.seo_desc or document.excerpt or "")}"',
-            f'excerpt: "{_escape_yaml_string(document.excerpt or "")}"',
-            f'status: "{_escape_yaml_string(document.status)}"',
-            "---",
-            "",
-        ]
-    )
+    frontmatter_lines = [
+        "---",
+        f'title: "{_escape_yaml_string(document.title or document.slug)}"',
+        f'slug: "{_escape_yaml_string(document.slug)}"',
+        f'date: "{published_date}"',
+        f'author: "{_escape_yaml_string(document.author_name or "Equipo CMS")}"',
+        f'category: "{_escape_yaml_string(document.category or "General")}"',
+        f"tags: [{tags_yaml}]",
+        f'seoTitle: "{_escape_yaml_string(document.seo_title or document.title or document.slug)}"',
+        f'seoDesc: "{_escape_yaml_string(document.seo_desc or document.excerpt or "")}"',
+        f'excerpt: "{_escape_yaml_string(document.excerpt or "")}"',
+        f'status: "{_escape_yaml_string(document.status)}"',
+    ]
+    if document.cover_image:
+        frontmatter_lines.append(
+            f'coverImage: "{_escape_yaml_string(document.cover_image)}"'
+        )
+    frontmatter_lines.extend(["---", ""])
+    frontmatter = "\n".join(frontmatter_lines)
     sections = [
         rendered
         for block in _blocks_list(document)
