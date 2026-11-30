@@ -17,6 +17,7 @@ from app.modules.publishing.ports import (
     PublishingRepositoryPort,
 )
 from app.modules.publishing.schemas import GitHubWebhookPayload, PublishRequest
+from app.modules.publishing.serializers import serialize_theme_css
 
 
 class PublishingService:
@@ -116,6 +117,9 @@ class PublishingService:
         )
         site.status = "building"
 
+        site_template = await self._repo.get_site_template(site.id)
+        theme_css = serialize_theme_css(site_template, document)
+
         try:
             result = await adapter.deploy(
                 DeployContext(
@@ -125,6 +129,7 @@ class PublishingService:
                     snapshot=snapshot,
                     integration=integration,
                     deploy_target=deploy_target,
+                    theme_css=theme_css,
                 )
             )
         except HTTPException as exc:

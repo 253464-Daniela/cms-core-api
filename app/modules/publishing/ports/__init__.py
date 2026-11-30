@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 from uuid import UUID
 
-from app.db.models import DeployTarget, Deployment, Document, Integration, Site
+from app.db.models import DeployTarget, Deployment, Document, Integration, Site, Template
 
 
 @dataclass
@@ -13,6 +13,7 @@ class DeployContext:
     snapshot: dict[str, Any]
     integration: Integration | None = None
     deploy_target: DeployTarget | None = None
+    theme_css: str | None = None
 
 
 @dataclass
@@ -51,6 +52,8 @@ class PublishingRepositoryPort(Protocol):
     async def get_latest_integration(self, provider: str) -> Integration | None: ...
 
     async def get_deploy_target(self, target_id: UUID) -> DeployTarget | None: ...
+
+    async def get_site_template(self, site_id: UUID) -> Template | None: ...
 
     async def get_deployment(self, deployment_id: UUID) -> Deployment | None: ...
 

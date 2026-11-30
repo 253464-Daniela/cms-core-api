@@ -12,6 +12,7 @@ from app.db.models import (
     DocumentRevision,
     Integration,
     Site,
+    Template,
 )
 
 
@@ -47,6 +48,15 @@ class SqlAlchemyPublishingRepository:
 
     async def get_deploy_target(self, target_id: UUID) -> DeployTarget | None:
         return await self._db.get(DeployTarget, target_id)
+
+    async def get_site_template(self, site_id: UUID) -> Template | None:
+        result = await self._db.execute(
+            select(Template)
+            .where(Template.target_site_id == site_id)
+            .order_by(Template.created_at.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
 
     async def get_deployment(self, deployment_id: UUID) -> Deployment | None:
         return await self._db.get(Deployment, deployment_id)

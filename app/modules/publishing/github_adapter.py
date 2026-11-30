@@ -212,6 +212,28 @@ class GitHubPagesAdapter:
                 await self._ensure_pages_enabled(client, owner, repo, branch)
                 await self._sync_actions_variables(client, owner, repo, context)
 
+                if context.theme_css:
+                    theme_encoded = base64.b64encode(
+                        context.theme_css.encode("utf-8")
+                    ).decode("ascii")
+                    theme_existing = await client.get(
+                        f"/repos/{owner}/{repo}/contents/src/styles/theme.css",
+                        params={"ref": branch},
+                    )
+                    theme_payload: dict[str, object] = {
+                        "message": f"chore(cms): sync theme.css [deployment {context.deployment_id}]",
+                        "content": theme_encoded,
+                        "branch": branch,
+                    }
+                    if theme_existing.status_code == 200:
+                        theme_sha = theme_existing.json().get("sha")
+                        if theme_sha:
+                            theme_payload["sha"] = theme_sha
+                    await client.put(
+                        f"/repos/{owner}/{repo}/contents/src/styles/theme.css",
+                        json=theme_payload,
+                    )
+
                 existing_sha: str | None = None
                 existing = await client.get(
                     f"/repos/{owner}/{repo}/contents/{file_path}",

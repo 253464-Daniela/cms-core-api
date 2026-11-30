@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
-from app.db.models import Document, Site
+from app.db.models import Document, Site, Template
 
 
 def _escape_yaml_string(value: Any) -> str:
@@ -129,3 +129,55 @@ def serialize_blog_post_markdown(document: Document) -> str:
     ]
     body = "\n\n".join(sections)
     return f"{frontmatter}{body}\n"
+
+
+def serialize_theme_css(template: Template | None, document: Document) -> str | None:
+    """Build :root CSS variables from assigned site Template (and/or document typography)."""
+    blog_layer = template.blog_layer if template and isinstance(template.blog_layer, dict) else {}
+    palette = blog_layer.get("palette") if isinstance(blog_layer.get("palette"), dict) else {}
+    tpl_typo = blog_layer.get("typography") if isinstance(blog_layer.get("typography"), dict) else {}
+    doc_typo = document.typography if isinstance(document.typography, dict) else {}
+
+    if not palette and not tpl_typo and not doc_typo:
+        return None
+
+    bg = palette.get("bg") or "#f8fafc"
+    surface = palette.get("surface") or "#ffffff"
+    text = palette.get("text") or "#0f172a"
+    muted = palette.get("muted") or "#64748b"
+    accent = palette.get("accent") or "#2563eb"
+    border = palette.get("border") or "#e2e8f0"
+
+    heading_font = (
+        tpl_typo.get("headingFont")
+        or doc_typo.get("headingFont")
+        or "system-ui, -apple-system, sans-serif"
+    )
+    body_font = (
+        tpl_typo.get("bodyFont")
+        or doc_typo.get("bodyFont")
+        or "system-ui, -apple-system, sans-serif"
+    )
+    code_font = (
+        tpl_typo.get("codeFont")
+        or doc_typo.get("codeFont")
+        or "ui-monospace, SFMono-Regular, monospace"
+    )
+    font_size = tpl_typo.get("fontSize") or doc_typo.get("fontSize") or 16
+    line_height = tpl_typo.get("lineHeight") or doc_typo.get("lineHeight") or 1.7
+
+    return (
+        ":root {\n"
+        f"  --bg: {bg};\n"
+        f"  --surface: {surface};\n"
+        f"  --text: {text};\n"
+        f"  --muted: {muted};\n"
+        f"  --accent: {accent};\n"
+        f"  --border: {border};\n"
+        f"  --font-heading: {heading_font};\n"
+        f"  --font-body: {body_font};\n"
+        f"  --font-code: {code_font};\n"
+        f"  --font-size-base: {font_size}px;\n"
+        f"  --line-height-base: {line_height};\n"
+        "}\n"
+    )
