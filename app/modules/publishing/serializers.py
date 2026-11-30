@@ -142,6 +142,7 @@ def serialize_blog_post_markdown(document: Document) -> str:
         f'seoDesc: "{_escape_yaml_string(document.seo_desc or document.excerpt or "")}"',
         f'excerpt: "{_escape_yaml_string(document.excerpt or "")}"',
         f'status: "{_escape_yaml_string(document.status)}"',
+        f"showToc: {'true' if document.show_toc else 'false'}",
     ]
     if document.cover_image:
         frontmatter_lines.append(
