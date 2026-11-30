@@ -165,6 +165,9 @@ def _map_block(block: Any, index: int, document_id: str) -> list[dict[str, Any]]
             "text": _value(block, "text", ""),
             "ctaLabel": _value(block, "ctaLabel", ""),
             "ctaUrl": _value(block, "ctaUrl", ""),
+            "secondaryLabel": _value(block, "secondaryLabel", ""),
+            "secondaryUrl": _value(block, "secondaryUrl", ""),
+            "cite": _value(block, "cite", ""),
             "landingItems": _value(block, "landingItems", []) or [],
         }
         return [_block("SECTION", index, document_id, payload)]
@@ -344,6 +347,21 @@ def map_ssg_blocks_to_cms_blocks(
                 )
             elif variant == "divider":
                 cms_blocks.append({"id": short_id, "type": "divider"})
+            elif variant in ("hero", "features", "cta", "stats", "faq", "contact"):
+                cms_blocks.append(
+                    {
+                        "id": short_id,
+                        "type": variant,
+                        "title": payload.get("title", ""),
+                        "text": payload.get("text", ""),
+                        "ctaLabel": payload.get("ctaLabel", ""),
+                        "ctaUrl": payload.get("ctaUrl", ""),
+                        "secondaryLabel": payload.get("secondaryLabel", ""),
+                        "secondaryUrl": payload.get("secondaryUrl", ""),
+                        "cite": payload.get("cite", ""),
+                        "landingItems": list(payload.get("landingItems") or []),
+                    }
+                )
             else:
                 raise ValueError(f"Unsupported SECTION variant: {variant}")
         else:
