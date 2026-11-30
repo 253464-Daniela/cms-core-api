@@ -221,7 +221,7 @@ class GitHubPagesAdapter:
                         params={"ref": branch},
                     )
                     theme_payload: dict[str, object] = {
-                        "message": f"chore(cms): sync theme.css [deployment {context.deployment_id}]",
+                        "message": f"chore(cms): sync theme.css [skip ci] [deployment {context.deployment_id}]",
                         "content": theme_encoded,
                         "branch": branch,
                     }
