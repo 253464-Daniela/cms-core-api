@@ -158,6 +158,16 @@ def _map_block(block: Any, index: int, document_id: str) -> list[dict[str, Any]]
         return [_block("SECTION", index, document_id, payload)]
     if block_type == "divider":
         return [_block("SECTION", index, document_id, {"variant": "divider"})]
+    if block_type in ("hero", "features", "cta", "stats", "faq"):
+        payload = {
+            "variant": block_type,
+            "title": _value(block, "title", ""),
+            "text": _value(block, "text", ""),
+            "ctaLabel": _value(block, "ctaLabel", ""),
+            "ctaUrl": _value(block, "ctaUrl", ""),
+            "landingItems": _value(block, "landingItems", []) or [],
+        }
+        return [_block("SECTION", index, document_id, payload)]
     raise ValueError(f"Unsupported block type: {raw_type}")
 
 
