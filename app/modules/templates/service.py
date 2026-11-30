@@ -41,7 +41,12 @@ class TemplateService:
         self, template_id: UUID, payload: TemplateUpdate, actor: User
     ) -> Template:
         template = await self.get_template(template_id)
-        updates = payload.model_dump(exclude_unset=True, exclude_none=True)
+        raw_updates = payload.model_dump(exclude_unset=True)
+        updates = {
+            k: v
+            for k, v in raw_updates.items()
+            if v is not None or k == "target_site_id"
+        }
         for field, value in updates.items():
             setattr(template, field, value)
         await self._repo.record_audit(

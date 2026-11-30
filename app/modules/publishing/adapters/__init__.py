@@ -53,7 +53,7 @@ class SqlAlchemyPublishingRepository:
         result = await self._db.execute(
             select(Template)
             .where(Template.target_site_id == site_id)
-            .order_by(Template.created_at.desc())
+            .order_by(Template.updated_at.desc())
             .limit(1)
         )
         return result.scalar_one_or_none()
