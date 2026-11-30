@@ -1,11 +1,13 @@
 from typing import Any, Protocol
 from uuid import UUID
 
-from app.db.models import Document, DocumentRevision, Site
+from app.db.models import Document, DocumentRevision, Site, Template
 
 
 class DocumentRepositoryPort(Protocol):
     async def get_site(self, site_id: UUID) -> Site | None: ...
+
+    async def get_site_template(self, site_id: UUID) -> Template | None: ...
 
     async def list_documents(self, site_id: UUID) -> list[Document]: ...
 

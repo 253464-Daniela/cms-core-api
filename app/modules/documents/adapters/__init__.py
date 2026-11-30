@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.db.models import Document, DocumentRevision, Site
+from app.db.models import Document, DocumentRevision, Site, Template
 
 
 class SqlAlchemyDocumentRepository:
@@ -16,6 +16,15 @@ class SqlAlchemyDocumentRepository:
 
     async def get_site(self, site_id: UUID) -> Site | None:
         return await self._db.get(Site, site_id)
+
+    async def get_site_template(self, site_id: UUID) -> Template | None:
+        result = await self._db.execute(
+            select(Template)
+            .where(Template.target_site_id == site_id)
+            .order_by(Template.updated_at.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
 
     async def list_documents(self, site_id: UUID) -> list[Document]:
         result = await self._db.execute(

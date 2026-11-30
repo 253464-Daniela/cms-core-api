@@ -39,7 +39,9 @@ class DocumentService:
             )
         return self._ssg_client
 
-    def _build_snapshot_payload(self, document: Document, site: Site) -> dict[str, Any]:
+    def _build_snapshot_payload(
+        self, document: Document, site: Site, template: Any = None
+    ) -> dict[str, Any]:
         beacon_key = ""
         if site.metrics_beacon_key_enc:
             try:
@@ -48,7 +50,11 @@ class DocumentService:
                 beacon_key = ""
         beacon_url = f"{self._settings.metrics_base_url.rstrip('/')}/v1/beacon.js"
         snapshot = map_document_to_ssg_snapshot(
-            document, site, beacon_url=beacon_url, beacon_key=beacon_key
+            document,
+            site,
+            beacon_url=beacon_url,
+            beacon_key=beacon_key,
+            template=template,
         )
         if document.ssg_page_id:
             snapshot["page_id"] = document.ssg_page_id
@@ -62,7 +68,9 @@ class DocumentService:
         audit_action: str,
     ) -> tuple[bytes, str, str]:
         client = self._require_ssg_client()
-        snapshot = self._build_snapshot_payload(document, site)
+        get_tpl = getattr(self._repo, "get_site_template", None)
+        site_template = await get_tpl(site.id) if callable(get_tpl) else None
+        snapshot = self._build_snapshot_payload(document, site, template=site_template)
         created = await client.create_page(snapshot)
 
         page_id = str(created.get("page_id") or "")
