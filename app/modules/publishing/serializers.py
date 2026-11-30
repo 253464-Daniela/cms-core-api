@@ -23,10 +23,32 @@ def _blocks_list(document: Document) -> list[dict[str, Any]]:
     return list(raw) if isinstance(raw, list) else []
 
 
+def _estimate_read_time_minutes(blocks: list[dict[str, Any]]) -> int:
+    words = 0
+    for block in blocks:
+        for key in ("text", "title", "code"):
+            val = block.get(key)
+            if isinstance(val, str) and val.strip():
+                words += len(val.split())
+        items = block.get("items")
+        if isinstance(items, list):
+            for item in items:
+                if isinstance(item, str) and item.strip():
+                    words += len(item.split())
+    return max(1, round(words / 200))
+
+
 def serialize_landing_content_json(
     document: Document, site: Site, snapshot: dict[str, Any]
 ) -> str:
     metadata = snapshot.get("metadata_values") or {}
+    blocks = _blocks_list(document)
+    published_date = (
+        document.published_at.date().isoformat()
+        if document.published_at
+        else datetime.now(timezone.utc).date().isoformat()
+    )
+    tags = document.tags if isinstance(document.tags, list) else []
     payload = {
         "title": document.title or site.name,
         "excerpt": document.excerpt or "",
@@ -35,9 +57,14 @@ def serialize_landing_content_json(
         "canonicalUrl": metadata.get("canonical_url") or site.live_url or "",
         "slug": document.slug,
         "author": document.author_name or "",
+        "category": document.category or "General",
+        "date": published_date,
+        "readTime": _estimate_read_time_minutes(blocks),
+        "tags": tags,
+        "showToc": bool(document.show_toc),
         "coverImage": document.cover_image or "",
         "analytics": metadata.get("analytics") or {},
-        "blocks": _blocks_list(document),
+        "blocks": blocks,
     }
     return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 
