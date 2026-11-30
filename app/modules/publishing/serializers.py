@@ -138,33 +138,36 @@ def serialize_theme_css(template: Template | None, document: Document) -> str | 
     tpl_typo = blog_layer.get("typography") if isinstance(blog_layer.get("typography"), dict) else {}
     doc_typo = document.typography if isinstance(document.typography, dict) else {}
 
-    if not palette and not tpl_typo and not doc_typo:
+    if not blog_layer and not doc_typo:
         return None
 
-    bg = palette.get("bg") or "#f8fafc"
-    surface = palette.get("surface") or "#ffffff"
-    text = palette.get("text") or "#0f172a"
-    muted = palette.get("muted") or "#64748b"
-    accent = palette.get("accent") or "#2563eb"
-    border = palette.get("border") or "#e2e8f0"
+    bg = blog_layer.get("surfaceSubtle") or palette.get("bg") or "#f8fafc"
+    surface = blog_layer.get("surfaceBg") or palette.get("surface") or "#ffffff"
+    text = blog_layer.get("textPrimary") or palette.get("text") or "#0f172a"
+    muted = blog_layer.get("textSecondary") or palette.get("muted") or "#64748b"
+    accent = blog_layer.get("accentColor") or palette.get("accent") or "#2563eb"
+    border = blog_layer.get("borderColor") or palette.get("border") or "#e2e8f0"
 
     heading_font = (
-        tpl_typo.get("headingFont")
+        blog_layer.get("headingFont")
+        or tpl_typo.get("headingFont")
         or doc_typo.get("headingFont")
         or "system-ui, -apple-system, sans-serif"
     )
     body_font = (
-        tpl_typo.get("bodyFont")
+        blog_layer.get("bodyFont")
+        or tpl_typo.get("bodyFont")
         or doc_typo.get("bodyFont")
         or "system-ui, -apple-system, sans-serif"
     )
     code_font = (
-        tpl_typo.get("codeFont")
+        blog_layer.get("codeFont")
+        or tpl_typo.get("codeFont")
         or doc_typo.get("codeFont")
         or "ui-monospace, SFMono-Regular, monospace"
     )
-    font_size = tpl_typo.get("fontSize") or doc_typo.get("fontSize") or 16
-    line_height = tpl_typo.get("lineHeight") or doc_typo.get("lineHeight") or 1.7
+    font_size = blog_layer.get("baseFontSize") or tpl_typo.get("fontSize") or doc_typo.get("fontSize") or 16
+    line_height = blog_layer.get("lineHeight") or tpl_typo.get("lineHeight") or doc_typo.get("lineHeight") or 1.7
 
     return (
         ":root {\n"
