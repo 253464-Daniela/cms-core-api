@@ -158,7 +158,7 @@ def _map_block(block: Any, index: int, document_id: str) -> list[dict[str, Any]]
         return [_block("SECTION", index, document_id, payload)]
     if block_type == "divider":
         return [_block("SECTION", index, document_id, {"variant": "divider"})]
-    if block_type in ("hero", "features", "cta", "stats", "faq"):
+    if block_type in ("hero", "features", "cta", "stats", "faq", "contact"):
         payload = {
             "variant": block_type,
             "title": _value(block, "title", ""),
