@@ -1,11 +1,11 @@
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.db.models import Document, DocumentRevision, Site, Template
+from app.db.models import Deployment, Document, DocumentRevision, Site, Template
 
 
 class SqlAlchemyDocumentRepository:
@@ -46,6 +46,11 @@ class SqlAlchemyDocumentRepository:
         return document
 
     async def delete_document(self, document: Document) -> None:
+        await self._db.execute(
+            update(Deployment)
+            .where(Deployment.document_id == document.id)
+            .values(document_id=None)
+        )
         await self._db.delete(document)
 
     async def get_next_revision_version(self, document_id: UUID) -> int:

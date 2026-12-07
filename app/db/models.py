@@ -93,7 +93,7 @@ class Template(Base):
     owner_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     target_site_id: Mapped[UUID | None] = mapped_column(
-        Uuid, ForeignKey("sites.id"), nullable=True
+        Uuid, ForeignKey("sites.id", ondelete="SET NULL"), nullable=True
     )
     scenarios: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
     blog_layer: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
@@ -180,7 +180,7 @@ class Deployment(Base):
         Uuid, ForeignKey("sites.id", ondelete="CASCADE"), nullable=False
     )
     document_id: Mapped[UUID | None] = mapped_column(
-        Uuid, ForeignKey("documents.id"), nullable=True
+        Uuid, ForeignKey("documents.id", ondelete="SET NULL"), nullable=True
     )
     triggered_by: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("users.id"), nullable=False

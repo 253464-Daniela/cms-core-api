@@ -411,3 +411,21 @@ def test_should_support_phase5_frontend_contract_additions(
     assert audit_resp.status_code == 200, audit_resp.text
     logs = audit_resp.json()
     assert any(item["action"] == "SITE_CREATE" and item["resource_id"] == site["id"] for item in logs)
+
+
+def test_delete_site_unlinks_templates(client, admin_headers):
+    site = _create_site(client, admin_headers)
+    tpl_resp = client.post(
+        "/api/v1/templates",
+        headers=admin_headers,
+        json={"name": "Site Linked Template", "target_site_id": site["id"]},
+    )
+    assert tpl_resp.status_code == 201, tpl_resp.text
+    tpl = tpl_resp.json()
+
+    del_resp = client.delete(f"/api/v1/sites/{site['id']}", headers=admin_headers)
+    assert del_resp.status_code == 204, del_resp.text
+
+    tpl_after = client.get(f"/api/v1/templates/{tpl['id']}", headers=admin_headers)
+    assert tpl_after.status_code == 200, tpl_after.text
+    assert tpl_after.json()["target_site_id"] is None

@@ -1,11 +1,11 @@
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.db.models import Site
+from app.db.models import Deployment, Document, Site, Template
 
 
 class SqlAlchemySiteRepository:
@@ -28,6 +28,17 @@ class SqlAlchemySiteRepository:
         return site
 
     async def delete_site(self, site: Site) -> None:
+        await self._db.execute(
+            update(Template)
+            .where(Template.target_site_id == site.id)
+            .values(target_site_id=None)
+        )
+        site_doc_ids = select(Document.id).where(Document.site_id == site.id)
+        await self._db.execute(
+            update(Deployment)
+            .where(Deployment.document_id.in_(site_doc_ids))
+            .values(document_id=None)
+        )
         await self._db.delete(site)
 
     async def record_audit(
